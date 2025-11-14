@@ -4,7 +4,7 @@ on: workflow_dispatch
 
 jobs:
   build-engine:
-    runs-on: windows-2022
+    runs-on: windows-2025
 
     steps:
       - name: Install Depot Tools
@@ -13,14 +13,23 @@ jobs:
       - name: Set environment variables
         run: |
           echo "DEPOT_TOOLS_WIN_TOOLCHAIN=0" >> $env:GITHUB_ENV
-          echo "GYP_MSVS_OVERRIDE_PATH=C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise" >> $env:GITHUB_ENV
+      - name: Find Visual Studio Path
+        run: |
+          $vsPath = & "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Workload.NativeDesktop -property installationPath
+          if ($vsPath) {
+            echo "GYP_MSVS_OVERRIDE_PATH=$vsPath" >> $env:GITHUB_ENV
+            Write-Host "Found Visual Studio at: $vsPath"
+          } else {
+            Write-Error "Visual Studio not found"
+            exit 1
+          }
           echo "WINDOWSSDKDIR=C:\Program Files (x86)\Windows Kits\10" >> $env:GITHUB_ENV
 
       - name: Fetch Flutter
         run: |
           mkdir engine
           cd engine
-          
+
           fetch flutter
           git -C src/flutter checkout 3.24.5
 
@@ -31,7 +40,7 @@ jobs:
           (Get-Content $filePath | ForEach-Object { if ($_ -eq '#include <string_view>') {"#include <string>`n" + $_} else {$_}}) | Set-Content $filePath
 
           git -C src/flutter status
-          
+
           gclient sync -D
 
           # fix https://github.com/rustdesk/rustdesk/issues/10085
@@ -49,12 +58,12 @@ jobs:
           $filePath = "0001-revert-file_win.cc.patch"
           Invoke-WebRequest -Uri "https://github.com/rustdesk/engine/raw/refs/heads/main/0001-revert-file_win.cc.patch" -OutFile $filePath
           git apply --directory="src/flutter/third_party/dart" $filePath
-          
+
           # Compiling the Flutter engine
           cd src
           python .\flutter\tools\gn --runtime-mode=release --no-prebuilt-dart-sdk
           ninja -C .\out\host_release
-          
+
           # Check and compress files
           $outputPath = "${{ github.workspace }}\windows-x64-release.zip"
           $filesToCompress = Get-ChildItem -Path .\out\host_release\ | Where-Object { $_.Name -in @("flutter_windows.dll", "flutter_windows.dll.pdb", "flutter_windows.dll.exp", "flutter_windows.dll.lib", "flutter_windows.h", "flutter_export.h", "flutter_messenger.h", "flutter_plugin_registrar.h", "flutter_texture_registrar.h", "license.windows_flutter.md", "gen_snapshot.exe") }
