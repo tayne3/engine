@@ -23,7 +23,30 @@ jobs:
             Write-Error "Visual Studio not found"
             exit 1
           }
-          echo "WINDOWSSDKDIR=C:\Program Files (x86)\Windows Kits\10" >> $env:GITHUB_ENV
+
+      - name: Find Windows SDK path
+        run: |
+          $sdkPath = "C:\Program Files (x86)\Windows Kits\10"
+          if (Test-Path $sdkPath) {
+            # Find the latest SDK version
+            $sdkVersions = Get-ChildItem "$sdkPath\include" -Directory | Sort-Object -Property Name -Descending
+            if ($sdkVersions) {
+              $latestVersion = $sdkVersions[0].Name
+              Write-Host "Found Windows SDK version: $latestVersion"
+              # Verify the path exists
+              $includePath = "$sdkPath\include\$latestVersion\um"
+              if (Test-Path $includePath) {
+                echo "WINDOWSSDKDIR=$sdkPath" >> $env:GITHUB_ENV
+                echo "WINDOWSSDKVERSION=$latestVersion" >> $env:GITHUB_ENV
+              } else {
+                Write-Error "Include path not found: $includePath"
+                exit 1
+              }
+            }
+          } else {
+            Write-Error "Windows SDK not found"
+            exit 1
+          }
 
       - name: Fetch Flutter
         run: |
