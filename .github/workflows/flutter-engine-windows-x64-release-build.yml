@@ -37,7 +37,7 @@ jobs:
               # Verify the path exists
               $includePath = "$sdkPath\include\$latestVersion"
               if (Test-Path $includePath) {
-                New-Item -ItemType SymbolicLink -Path "$sdkPath\include\$latestVersion" -Target "$sdkPath\include\10.0.22621.0"
+                New-Item -ItemType SymbolicLink -Path "$sdkPath\include\10.0.22621.0" -Target "$sdkPath\include\$latestVersion"
               } else {
                 Write-Error "Include path not found: $includePath"
                 exit 1
