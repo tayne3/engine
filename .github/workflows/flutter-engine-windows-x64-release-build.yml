@@ -27,6 +27,7 @@ jobs:
       - name: Find Windows SDK path
         run: |
           $sdkPath = "C:\Program Files (x86)\Windows Kits\10"
+          echo "WINDOWSSDKDIR=$sdkPath" >> $env:GITHUB_ENV
           if (Test-Path $sdkPath) {
             # Find the latest SDK version
             $sdkVersions = Get-ChildItem "$sdkPath\include" -Directory | Sort-Object -Property Name -Descending
@@ -34,10 +35,9 @@ jobs:
               $latestVersion = $sdkVersions[0].Name
               Write-Host "Found Windows SDK version: $latestVersion"
               # Verify the path exists
-              $includePath = "$sdkPath\include\$latestVersion\um"
+              $includePath = "$sdkPath\include\$latestVersion"
               if (Test-Path $includePath) {
-                echo "WINDOWSSDKDIR=$sdkPath" >> $env:GITHUB_ENV
-                echo "WINDOWSSDKVERSION=$latestVersion" >> $env:GITHUB_ENV
+                New-Item -ItemType SymbolicLink -Path "$sdkPath\include\$latestVersion" -Target "$sdkPath\include\10.0.22621.0"
               } else {
                 Write-Error "Include path not found: $includePath"
                 exit 1
